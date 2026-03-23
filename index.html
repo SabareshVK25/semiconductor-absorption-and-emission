@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semiconductor Absorption & Emission Simulator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="app-header">
+        <div class="app-title"><span>Semiconductor</span> Absorption & Emission Simulator</div>
+        <div class="header-status">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">STANDBY</span>
+        </div>
+    </div>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loading-overlay">
+        <div class="loading-text">Running Simulation</div>
+        <div class="loading-bar-wrap">
+            <div class="loading-bar" id="loading-bar"></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════
+     SCREEN 1 — INPUT
+═══════════════════════════ -->
+    <div class="screen active" id="screen-input">
+        <div class="input-layout">
+
+            <div class="input-panel">
+                <div>
+                    <div class="panel-label">Virtual Lab</div>
+                    <div class="panel-title">Experiment<br>Parameters</div>
+                    <div class="panel-sub">Configure your simulation</div>
+                </div>
+
+                <!-- Wavelength -->
+                <div class="field">
+                    <div class="field-header">
+                        <span class="field-label">Wavelength</span>
+                        <span class="field-value"><span id="wl-val">550</span><span class="field-unit">nm</span></span>
+                    </div>
+                    <input type="range" id="wl-slider" min="300" max="1000" value="550">
+                    <div class="wl-bar">
+                        <div class="wl-marker" id="wl-marker"></div>
+                    </div>
+                </div>
+
+                <!-- Material -->
+                <div class="field">
+                    <div class="field-label">Semiconductor Material</div>
+                    <select id="material-select">
+                        <option value="Si">Silicon — Si | Eg = 1.12 eV | Indirect</option>
+                        <option value="GaAs">Gallium Arsenide — GaAs | Eg = 1.42 eV | Direct</option>
+                        <option value="GaN">Gallium Nitride — GaN | Eg = 3.4 eV | Direct</option>
+                    </select>
+                </div>
+
+                <!-- Temperature -->
+                <div class="field">
+                    <div class="field-header">
+                        <span class="field-label">Temperature</span>
+                        <span class="field-value"><span id="temp-val">300</span><span class="field-unit">K</span></span>
+                    </div>
+                    <input type="range" id="temp-slider" min="200" max="500" value="300">
+                </div>
+
+                <!-- Intensity -->
+                <div class="field">
+                    <div class="field-header">
+                        <span class="field-label">Intensity</span>
+                        <span class="field-value"><span id="int-val">100</span><span class="field-unit">%</span></span>
+                    </div>
+                    <input type="range" id="int-slider" min="10" max="100" value="100">
+                </div>
+
+                <div class="input-actions">
+                    <button class="btn btn-primary" id="btn-start">&#9654; Start Experiment</button>
+                    <button class="btn btn-skip" id="btn-skip-input">Skip Animation</button>
+                </div>
+            </div>
+
+            <!-- Preview Panel -->
+            <div class="preview-panel">
+                <div class="preview-header">
+                    <div class="panel-label">Live Preview</div>
+                    <div class="preview-material-name" id="preview-material-name">SILICON</div>
+                </div>
+
+                <div class="photon-orb-wrap">
+                    <div id="photon-orb"></div>
+                </div>
+
+                <div class="preview-metrics">
+                    <div class="metric-card">
+                        <div class="metric-name">Photon Energy</div>
+                        <div class="metric-val" id="prev-energy">2.25 eV</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-name">Bandgap (T)</div>
+                        <div class="metric-val" id="prev-bandgap">1.12 eV</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-name">Absorption</div>
+                        <div class="metric-val absorb" id="prev-absorb">YES</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-name">Frequency</div>
+                        <div class="metric-val" id="prev-freq">5.45e14 Hz</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════
+     SCREEN 2 — ANIMATION
+═══════════════════════════ -->
+    <div class="screen" id="screen-anim">
+        <div id="anim-canvas-wrap">
+            <canvas id="three-canvas"></canvas>
+
+            <div class="anim-hud">
+                <div class="hud-label">Scene</div>
+                <div class="hud-phase" id="hud-phase">Initializing</div>
+            </div>
+
+            <div class="scene-label" id="scene-label"></div>
+
+            <div class="anim-skip-wrap">
+                <button class="btn btn-skip" id="btn-skip-anim">&#9197; Skip Animation</button>
+            </div>
+
+            <div class="anim-progress">
+                <div class="anim-progress-bar" id="anim-progress-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════
+     SCREEN 3 — OUTPUT
+═══════════════════════════ -->
+    <div class="screen" id="screen-output">
+        <div class="output-grid">
+
+            <div class="results-panel">
+                <div class="panel-label">Simulation Results</div>
+                <div class="panel-title output-title" id="out-material-title">Silicon</div>
+
+                <div class="verdict-banner" id="verdict-banner">
+                    <div class="verdict-text" id="verdict-text">—</div>
+                    <div class="verdict-sub" id="verdict-sub">—</div>
+                </div>
+
+                <div class="result-section-title">Core Parameters</div>
+                <div class="result-row"><span class="result-key">Photon Energy</span><span class="result-val"
+                        id="out-energy">—</span></div>
+                <div class="result-row"><span class="result-key">Bandgap Eg(T)</span><span class="result-val"
+                        id="out-bandgap">—</span></div>
+                <div class="result-row"><span class="result-key">Absorption</span><span class="result-val"
+                        id="out-absorb">—</span></div>
+                <div class="result-row"><span class="result-key">Emission</span><span class="result-val"
+                        id="out-emission">—</span></div>
+                <div class="result-row"><span class="result-key">Emission Wavelength</span><span class="result-val"
+                        id="out-emwl">—</span></div>
+
+                <div class="result-section-title">Advanced Metrics</div>
+                <div class="result-row"><span class="result-key">Excess Energy</span><span class="result-val"
+                        id="out-excess">—</span></div>
+                <div class="result-row"><span class="result-key">Frequency</span><span class="result-val"
+                        id="out-freq">—</span></div>
+                <div class="result-row"><span class="result-key">Efficiency</span><span class="result-val"
+                        id="out-eff">—</span></div>
+                <div class="result-row"><span class="result-key">Absorption Coeff.</span><span class="result-val"
+                        id="out-alpha">—</span></div>
+
+                <div class="restart-wrap">
+                    <button class="btn btn-primary" id="btn-restart">&#8635; New Experiment</button>
+                </div>
+            </div>
+
+            <div class="graph-panel">
+                <div class="panel-label graph-label">Graph 1 — Photon Energy vs Wavelength</div>
+                <canvas id="graph1"></canvas>
+            </div>
+
+            <div class="graph-panel">
+                <div class="panel-label graph-label">Graph 2 — Absorption Coefficient vs Wavelength</div>
+                <canvas id="graph2"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="materials.js"></script>
+    <script src="physics.js"></script>
+    <script src="color.js"></script>
+    <script src="graph.js"></script>
+    <script src="animation.js"></script>
+    <script src="main.js"></script>
+</body>
+
+</html>
